@@ -1,8 +1,11 @@
 from colour import Color
+from PIL import Image
 import re
+import os
 
 THEME_FOLDER_PATH="/home/clemetayer/Documents/lmms/themes/FlatNord"
 STYLES_CSS="style.css"
+IMAGE_EXTENSION = ('.jpg', '.jpeg', '.png')
 
 HEX_COLOR_PATTERN = r'#[A-Fa-f0-9]{6}'
 RGBA_COLOR_PATTERN = r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)'
@@ -36,11 +39,20 @@ def get_styles_css_colors():
     total_colors.extend(rgba_converted)
     total_colors.extend(rgb_converted)
     total_colors_str = remove_duplicates(list(map(lambda color : "%s" % color, total_colors)))
-    print(total_colors_str)
 
+def get_images_colors():
+    colors = []
+    for path, dirc, files in os.walk(THEME_FOLDER_PATH):
+        for name in files:
+            if name.endswith(IMAGE_EXTENSION):
+                img = Image.open("%s/%s" % (path, name))
+                colors = img.convert('RGB').getcolors()
+                print(colors)
+    return colors
 
 def main():
-    get_styles_css_colors()
+    style_color = get_styles_css_colors()
+    get_images_colors()
 
 if __name__ == "__main__":
     main()
