@@ -1,17 +1,19 @@
+import json
 import os
 import re
-import json
 
 from colour import Color
 from PIL import Image
 
-THEME_FOLDER_PATH = "/home/clemetayer/Documents/lmms/themes/FlatNord"
 STYLES_CSS = "style.css"
 IMAGE_EXTENSION = (".jpg", ".jpeg", ".png")
 
 HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{6}"
 RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
 RGB_COLOR_PATTERN = r"rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)"
+
+source_theme_folder = "/home/clemetayer/Documents/lmms/themes/FlatNord"
+destination_theme_folder = "/home/clemetayer/Documents/lmms/themes/FlatNord2"
 
 
 def hex_to_color(hex_code: str) -> Color:
@@ -57,7 +59,7 @@ def remove_duplicates(arr):
 
 
 def get_styles_css_colors():
-    textfile = open(f"{THEME_FOLDER_PATH}/{STYLES_CSS}", "r")
+    textfile = open(f"{source_theme_folder}/{STYLES_CSS}", "r")
     filetext = textfile.read()
     textfile.close()
     hex_matches = remove_duplicates(re.findall(HEX_COLOR_PATTERN, filetext))
@@ -74,7 +76,7 @@ def get_styles_css_colors():
 
 def get_images_colors():
     colors = []
-    for path, dirc, files in os.walk(THEME_FOLDER_PATH):
+    for path, dirc, files in os.walk(source_theme_folder):
         for name in files:
             if name.endswith(IMAGE_EXTENSION):
                 img = Image.open(f"{path}/{name}")
@@ -97,19 +99,40 @@ def get_images_colors():
 
 
 def main():
-    style_colors = get_styles_css_colors().sort()
-    print(f"style colors = {style_colors}")
-    image_colors = get_images_colors().sort()
-    print(f"image colors = {image_colors}")
-    style_colors_dict = {}
-    for color in style_colors:
-        style_colors_dict[color] = color
-    image_colors_dict = {}
-    for color in image_colors:
-        image_colors_dict[color] = color
-    data = {"style_colors": style_colors_dict, "image_colors": image_colors_dict}
-    with open("colors.json", "w") as file:
-        json.dump(data, file, indent=2)
+    print("What do you want to do ?")
+    global source_theme_folder
+    global destination_theme_folder
+    while True:
+        choice = input(
+            "1. List all colors from a theme (first step)\n2. Create a new theme folder using the colors.json map (second step)\n[enter 1 or 2]\n"
+        )
+        if choice == "1":
+            source_theme_folder = input("Enter the source theme folder : ")
+            style_colors = get_styles_css_colors()
+            style_colors.sort()
+            image_colors = get_images_colors()
+            image_colors.sort()
+            style_colors_dict = {}
+            for color in style_colors:
+                style_colors_dict[color] = color
+            image_colors_dict = {}
+            for color in image_colors:
+                image_colors_dict[color] = color
+            data = {
+                "style_colors": style_colors_dict,
+                "image_colors": image_colors_dict,
+            }
+            with open("colors.json", "w") as file:
+                json.dump(data, file, indent=2)
+            print("colors.json file created. Complete it then proceed to step 2.")
+            break
+        elif choice == "2":
+            source_theme_folder = input("Enter the source theme folder : ")
+            destination_theme_folder = input("Enter the destination theme folder : ")
+            print(f"theme converted created at {destination_theme_folder}")
+            break
+        else:
+            print("Incorrect input, please enter 1 or 2")
 
 
 if __name__ == "__main__":
