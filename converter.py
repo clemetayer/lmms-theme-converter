@@ -1,12 +1,14 @@
 import json
 import os
 import re
+import shutil
 
 from colour import Color
 from PIL import Image
 
 STYLES_CSS = "style.css"
 IMAGE_EXTENSION = (".jpg", ".jpeg", ".png")
+COLORS_JSON = "colors.json"
 
 HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{6}"
 RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
@@ -98,6 +100,18 @@ def get_images_colors():
     return remove_duplicates(colors)
 
 
+def convert_styles():
+    return  # TODO
+
+
+def convert_images():
+    return  # TODO
+
+
+def copy_theme():
+    shutil.copytree(source_theme_folder, destination_theme_folder, dirs_exist_ok=True)
+
+
 def main():
     print("What do you want to do ?")
     global source_theme_folder
@@ -129,6 +143,7 @@ def main():
         elif choice == "2":
             source_theme_folder = input("Enter the source theme folder : ")
             destination_theme_folder = input("Enter the destination theme folder : ")
+            copy_theme()
             print(f"theme converted created at {destination_theme_folder}")
             break
         else:
