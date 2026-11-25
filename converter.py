@@ -60,7 +60,7 @@ def remove_duplicates(arr):
     return list(dict.fromkeys(arr))
 
 
-def get_styles_css_colors():
+def get_style_css_colors():
     textfile = open(f"{source_theme_folder}/{STYLES_CSS}", "r")
     filetext = textfile.read()
     textfile.close()
@@ -100,11 +100,31 @@ def get_images_colors():
     return remove_duplicates(colors)
 
 
-def convert_styles():
-    return  # TODO
+def replace_style():
+    colormap = {}
+    textfile = open(f"{destination_theme_folder}/{STYLES_CSS}", "r")
+    filetext = textfile.read()
+    textfile.close()
+    with open(COLORS_JSON, "r") as file:
+        colormap = json.load(file)["style_colors"]
+    hex_matches = remove_duplicates(re.findall(HEX_COLOR_PATTERN, filetext))
+    rgba_matches = remove_duplicates(re.findall(RGBA_COLOR_PATTERN, filetext))
+    rgb_matches = remove_duplicates(re.findall(RGB_COLOR_PATTERN, filetext))
+    for hex_match in hex_matches:
+        replacing_color = colormap[hex_match.upper()]
+        filetext = filetext.replace(hex_match, replacing_color)
+    for rgba_match in rgba_matches:
+        replacing_color = colormap[rgba_to_color(rgba_match).hex_l.upper()]
+        filetext = filetext.replace(rgba_match, replacing_color)
+    for rgb_match in rgb_matches:
+        replacing_color = colormap[rgb_to_color(rgb_match).hex_l.upper()]
+        filetext = filetext.replace(rgb_match, replacing_color)
+    print(filetext)
+    with open(f"{destination_theme_folder}/{STYLES_CSS}", "w") as w_textfile:
+        w_textfile.write(filetext)
 
 
-def convert_images():
+def replace_images():
     return  # TODO
 
 
@@ -122,7 +142,7 @@ def main():
         )
         if choice == "1":
             source_theme_folder = input("Enter the source theme folder : ")
-            style_colors = get_styles_css_colors()
+            style_colors = get_style_css_colors()
             style_colors.sort()
             image_colors = get_images_colors()
             image_colors.sort()
@@ -141,9 +161,11 @@ def main():
             print("colors.json file created. Complete it then proceed to step 2.")
             break
         elif choice == "2":
-            source_theme_folder = input("Enter the source theme folder : ")
-            destination_theme_folder = input("Enter the destination theme folder : ")
+            # source_theme_folder = input("Enter the source theme folder : ")
+            # destination_theme_folder = input("Enter the destination theme folder : ")
             copy_theme()
+            replace_style()
+            replace_images()
             print(f"theme converted created at {destination_theme_folder}")
             break
         else:
