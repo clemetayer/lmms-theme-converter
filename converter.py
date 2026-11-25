@@ -101,12 +101,13 @@ def get_images_colors():
 
 
 def replace_style():
+    print(f"replacing style.css")
     colormap = {}
+    with open(COLORS_JSON, "r") as file:
+        colormap = json.load(file)["style_colors"]
     textfile = open(f"{destination_theme_folder}/{STYLES_CSS}", "r")
     filetext = textfile.read()
     textfile.close()
-    with open(COLORS_JSON, "r") as file:
-        colormap = json.load(file)["style_colors"]
     hex_matches = remove_duplicates(re.findall(HEX_COLOR_PATTERN, filetext))
     rgba_matches = remove_duplicates(re.findall(RGBA_COLOR_PATTERN, filetext))
     rgb_matches = remove_duplicates(re.findall(RGB_COLOR_PATTERN, filetext))
@@ -119,13 +120,42 @@ def replace_style():
     for rgb_match in rgb_matches:
         replacing_color = colormap[rgb_to_color(rgb_match).hex_l.upper()]
         filetext = filetext.replace(rgb_match, replacing_color)
-    print(filetext)
     with open(f"{destination_theme_folder}/{STYLES_CSS}", "w") as w_textfile:
         w_textfile.write(filetext)
 
 
 def replace_images():
-    return  # TODO
+    colormap = {}
+    with open(COLORS_JSON, "r") as file:
+        colormap = json.load(file)["image_colors"]
+    for path, dirc, files in os.walk(source_theme_folder):
+        for name in files:
+            if name.endswith(IMAGE_EXTENSION):
+                print(f"replacing {name}")
+                img = Image.open(f"{path}/{name}")
+                data = img.get_flattened_data()
+                new_img = []
+                for pixel in data:
+                    if pixel is tuple and pixel.len() == 4:
+                        pixel_color = Color(
+                            rgb=(pixel[0] / 255.0, pixel[1] / 255.0, pixel[2] / 255.0)
+                        ).hex_l.upper()
+                        if pixel_color in colormap:
+                            new_img.append(
+                                tuple(
+                                    int(255 * channel)
+                                    for channel in Color(colormap[pixel_color]).rgb
+                                )
+                            )
+                        else:
+                            new_img.append(
+                                tuple(
+                                    int(255 * channel)
+                                    for channel in Color(pixel_color).rgb
+                                )
+                            )
+                img.putdata(new_img)
+                img.save(f"{path}/{name}")
 
 
 def copy_theme():
