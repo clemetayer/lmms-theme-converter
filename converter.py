@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import shutil
@@ -8,8 +9,12 @@ from colour import Color
 STYLES_CSS = "style.css"
 IMAGE_EXTENSION = (".jpg", ".jpeg", ".png")
 COLORS_JSON = "colors.json"
+
 PALETTUM_EXECUTABLE_PATH = "/home/clemetayer/Apps/palettum/palettum"
 PALLETTUM_LMMS_THEME = "lmms-palette"
+
+COLOR_DISTANCE_TRESHOLD = 0.15  # max is sqrt(3), so ~ 1.73
+GROUP_CLOSE_COLORS = True
 
 HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{6}"
 RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
@@ -57,8 +62,30 @@ def rgba_to_color(rgba_value: str) -> Color:
     )
 
 
+def are_colors_close(color1: Color, color2: Color) -> bool:
+    distance = math.sqrt(
+        (color1.red - color2.red) ** 2
+        + (color1.green - color2.green) ** 2
+        + (color1.blue - color2.blue) ** 2
+    )
+    return distance <= COLOR_DISTANCE_TRESHOLD
+
+
 def remove_duplicates(arr):
     return list(dict.fromkeys(arr))
+
+
+def filter_close_colors(colors):
+    filtered = []
+    for color in colors:
+        has_close_colors = False
+        for filtered_color in filtered:
+            has_close_colors = has_close_colors or are_colors_close(
+                Color(color), Color(filtered_color)
+            )
+        if not has_close_colors:
+            filtered.append(color)
+    return filtered
 
 
 def get_style_css_colors():
@@ -74,14 +101,27 @@ def get_style_css_colors():
     total_colors = hex_converted
     total_colors.extend(rgba_converted)
     total_colors.extend(rgb_converted)
-    return remove_duplicates([f"{color.hex_l.upper()}" for color in total_colors])
+    total_colors = remove_duplicates(
+        [f"{color.hex_l.upper()}" for color in total_colors]
+    )
+    if GROUP_CLOSE_COLORS:
+        total_colors = filter_close_colors(total_colors)
+    return total_colors
+
+
+def find_closest_color_in_map(colormap, color: Color) -> str:
+    if not GROUP_CLOSE_COLORS:
+        return colormap[color.hex_l.upper()]
+    for ori_color in colormap:
+        if are_colors_close(Color(ori_color), color):
+            return colormap[ori_color]
 
 
 def replace_style():
     print(f"replacing style.css")
     colormap = {}
     with open(COLORS_JSON, "r") as file:
-        colormap = json.load(file)["style_colors"]
+        colormap = json.load(file)
     textfile = open(f"{destination_theme_folder}/{STYLES_CSS}", "r")
     filetext = textfile.read()
     textfile.close()
@@ -89,14 +129,17 @@ def replace_style():
     rgba_matches = remove_duplicates(re.findall(RGBA_COLOR_PATTERN, filetext))
     rgb_matches = remove_duplicates(re.findall(RGB_COLOR_PATTERN, filetext))
     for hex_match in hex_matches:
-        replacing_color = colormap[hex_match.upper()]
-        filetext = filetext.replace(hex_match, replacing_color)
+        filetext = filetext.replace(
+            hex_match, find_closest_color_in_map(colormap, hex_to_color(hex_match))
+        )
     for rgba_match in rgba_matches:
-        replacing_color = colormap[rgba_to_color(rgba_match).hex_l.upper()]
-        filetext = filetext.replace(rgba_match, replacing_color)
+        filetext = filetext.replace(
+            rgba_match, find_closest_color_in_map(colormap, rgba_to_color(rgba_match))
+        )
     for rgb_match in rgb_matches:
-        replacing_color = colormap[rgb_to_color(rgb_match).hex_l.upper()]
-        filetext = filetext.replace(rgb_match, replacing_color)
+        filetext = filetext.replace(
+            rgb_match, find_closest_color_in_map(colormap, rgb_to_color(rgb_match))
+        )
     with open(f"{destination_theme_folder}/{STYLES_CSS}", "w") as w_textfile:
         w_textfile.write(filetext)
 
@@ -132,7 +175,7 @@ def main():
             "1. List all colors from a style.css theme (first step)\n2. Convert style.css in a new theme folder using the colors.json map (second step)\n3. Convert all images in a theme folder using palettum (third step)\n[enter 1, 2 or 3]\n"
         )
         if choice == "1":
-            source_theme_folder = input("Enter the source theme folder : ")
+            # source_theme_folder = input("Enter the source theme folder : ")
             style_colors = get_style_css_colors()
             style_colors.sort()
             style_colors_dict = {}
