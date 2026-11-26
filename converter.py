@@ -4,11 +4,12 @@ import re
 import shutil
 
 from colour import Color
-from PIL import Image
 
 STYLES_CSS = "style.css"
 IMAGE_EXTENSION = (".jpg", ".jpeg", ".png")
 COLORS_JSON = "colors.json"
+PALETTUM_EXECUTABLE_PATH = "/home/clemetayer/Apps/palettum/palettum"
+PALLETTUM_LMMS_THEME = "lmms-palette"
 
 HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{6}"
 RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
@@ -76,30 +77,6 @@ def get_style_css_colors():
     return remove_duplicates([f"{color.hex_l.upper()}" for color in total_colors])
 
 
-def get_images_colors():
-    colors = []
-    for path, dirc, files in os.walk(source_theme_folder):
-        for name in files:
-            if name.endswith(IMAGE_EXTENSION):
-                img = Image.open(f"{path}/{name}")
-                colors_data = img.convert("RGB").getcolors()
-                if colors_data == None:
-                    print(f"Cannot read colors in file {name}")
-                else:
-                    for color_data in img.convert("RGB").getcolors():
-                        rgb_values = color_data[1]
-                        colors.append(
-                            Color(
-                                rgb=(
-                                    float(rgb_values[0]) / 255,
-                                    float(rgb_values[1]) / 255,
-                                    float(rgb_values[2]) / 255,
-                                )
-                            ).hex_l.upper()
-                        )
-    return remove_duplicates(colors)
-
-
 def replace_style():
     print(f"replacing style.css")
     colormap = {}
@@ -124,42 +101,26 @@ def replace_style():
         w_textfile.write(filetext)
 
 
-def replace_images():
-    colormap = {}
-    with open(COLORS_JSON, "r") as file:
-        colormap = json.load(file)["image_colors"]
-    for path, dirc, files in os.walk(source_theme_folder):
-        for name in files:
-            if name.endswith(IMAGE_EXTENSION):
-                print(f"replacing {name}")
-                img = Image.open(f"{path}/{name}")
-                data = img.get_flattened_data()
-                new_img = []
-                for pixel in data:
-                    if pixel is tuple and pixel.len() == 4:
-                        pixel_color = Color(
-                            rgb=(pixel[0] / 255.0, pixel[1] / 255.0, pixel[2] / 255.0)
-                        ).hex_l.upper()
-                        if pixel_color in colormap:
-                            new_img.append(
-                                tuple(
-                                    int(255 * channel)
-                                    for channel in Color(colormap[pixel_color]).rgb
-                                )
-                            )
-                        else:
-                            new_img.append(
-                                tuple(
-                                    int(255 * channel)
-                                    for channel in Color(pixel_color).rgb
-                                )
-                            )
-                img.putdata(new_img)
-                img.save(f"{path}/{name}")
-
-
 def copy_theme():
     shutil.copytree(source_theme_folder, destination_theme_folder, dirs_exist_ok=True)
+
+
+def save_palettum_palette():
+    try:
+        os.system(f"{PALETTUM_EXECUTABLE_PATH} delete {PALLETTUM_LMMS_THEME}")
+    except Exception:
+        print("palette currently unknown. Creating...")
+        pass
+    os.system(f"{PALETTUM_EXECUTABLE_PATH} save ./{PALLETTUM_LMMS_THEME}.json")
+
+
+def convert_images():
+    for path, dirc, files in os.walk(destination_theme_folder):
+        for name in files:
+            if name.endswith(IMAGE_EXTENSION):
+                os.system(
+                    f"{PALETTUM_EXECUTABLE_PATH} palettify {path}/{name} --palette {PALLETTUM_LMMS_THEME} --output {path}/{name}"
+                )
 
 
 def main():
@@ -168,26 +129,17 @@ def main():
     global destination_theme_folder
     while True:
         choice = input(
-            "1. List all colors from a theme (first step)\n2. Create a new theme folder using the colors.json map (second step)\n[enter 1 or 2]\n"
+            "1. List all colors from a style.css theme (first step)\n2. Convert style.css in a new theme folder using the colors.json map (second step)\n3. Convert all images in a theme folder using palettum (third step)\n[enter 1, 2 or 3]\n"
         )
         if choice == "1":
             source_theme_folder = input("Enter the source theme folder : ")
             style_colors = get_style_css_colors()
             style_colors.sort()
-            image_colors = get_images_colors()
-            image_colors.sort()
             style_colors_dict = {}
             for color in style_colors:
                 style_colors_dict[color] = color
-            image_colors_dict = {}
-            for color in image_colors:
-                image_colors_dict[color] = color
-            data = {
-                "style_colors": style_colors_dict,
-                "image_colors": image_colors_dict,
-            }
             with open("colors.json", "w") as file:
-                json.dump(data, file, indent=2)
+                json.dump(style_colors_dict, file, indent=2)
             print("colors.json file created. Complete it then proceed to step 2.")
             break
         elif choice == "2":
@@ -195,11 +147,16 @@ def main():
             # destination_theme_folder = input("Enter the destination theme folder : ")
             copy_theme()
             replace_style()
-            replace_images()
             print(f"theme converted created at {destination_theme_folder}")
             break
+        elif choice == "3":
+            # destination_theme_folder = input("Enter the destination theme folder : ")
+            save_palettum_palette()
+            convert_images()
+            print(f"images converted to palette at {destination_theme_folder}")
+            break
         else:
-            print("Incorrect input, please enter 1 or 2")
+            print("Incorrect input, please enter 1, 2 or 3")
 
 
 if __name__ == "__main__":
