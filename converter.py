@@ -62,14 +62,33 @@ def rgba_to_color(rgba_value: str) -> Color:
         )
     )
 
+def palettum_to_colors():
+    palette = {}
+    colors = []
+    with open(f"{PALLETTUM_LMMS_THEME}.json", "r") as file:
+        palette = json.load(file)
+    for color in palette["colors"]:
+        colors.append(
+            Color(
+                rgb=(
+                    color['r']/255.0,
+                    color['g']/255.0,
+                    color['b']/255.0
+                )
+            )
+        )
+    return colors
 
-def are_colors_close(color1: Color, color2: Color) -> bool:
-    distance = math.sqrt(
+def get_color_distance(color1: Color, color2 : Color) -> float:
+    return math.sqrt(
         (color1.red - color2.red) ** 2
         + (color1.green - color2.green) ** 2
         + (color1.blue - color2.blue) ** 2
     )
-    return distance <= COLOR_DISTANCE_TRESHOLD
+
+
+def are_colors_close(color1: Color, color2: Color) -> bool:
+    return get_color_distance(color1, color2) <= COLOR_DISTANCE_TRESHOLD
 
 
 def remove_duplicates(arr):
@@ -88,6 +107,15 @@ def filter_close_colors(colors):
             filtered.append(color)
     return filtered
 
+def find_closest_color_in_palette(color: Color, palette) -> Color:
+    closest_distance = 999
+    closest_color = palette[0]
+    for palette_color in palette:
+        distance = get_color_distance(color, palette_color)
+        if distance < closest_distance:
+            closest_distance = distance
+            closest_color = palette_color
+    return closest_color
 
 def get_style_css_colors():
     textfile = open(f"{source_theme_folder}/{STYLES_CSS}", "r")
@@ -169,11 +197,12 @@ def convert_images():
 def step_1_style_colors_listing():
     global source_theme_folder
     source_theme_folder = input("Enter the source theme folder : ")
+    palette = palettum_to_colors()
     style_colors = get_style_css_colors()
     style_colors.sort()
     style_colors_dict = {}
     for color in style_colors:
-        style_colors_dict[color] = color
+        style_colors_dict[color] = find_closest_color_in_palette(Color(color), palette).hex_l.upper()
     with open("colors.json", "w") as file:
         json.dump(style_colors_dict, file, indent=2)
     print("colors.json file created. Complete it then proceed to step 2.")
