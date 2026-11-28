@@ -4,12 +4,7 @@ Theme converter for lmms
 
 # Dependencies
 
-## Mandatory (conversion of style.css)
-
 - Python3 (with pip)
-
-## Optional (conversion of icons)
-
 - [palettum](https://github.com/arrowpc/palettum) (the cli version)
 
 # Setup
@@ -24,29 +19,25 @@ Execute the commands below :
 
 ## Palettum
 
-Grab the CLI executable and place it somewhere on your pc (the script will ask you the path to it anyway) and make it executable.
+Grab the [palettum CLI](https://github.com/arrowpc/palettum/releases) executable and place it somewhere on your pc.
 
 # Usage
 
-This scripts has 3 manual steps :
+1. Grab a palettum palette as a json file (you can make your own or download an existing one in the [palettum website](https://palettum.com/)). Put it in this folder and rename it `lmms-palette.json`.
+2. Run `source .venv/bin/activate` if you haven't already.
+3. Run `python3 converter.py` and follow the prompt.
+4. Your new theme is created at the specified destination folder. You can now use it in LMMS and adjust it if needed.
 
-1. creation of a `colors.json` map file from the LMMS `style.css` in the specified theme folder. You should complete it to the desired colors before proceeding to step 2.
-2. copies the specified source theme to the specified destination, then replaces the colors in `style.css` with the mapping in `colors.json`
-3. (optional) converts every image in the specified folder using palettum to fit the theme in `lmms-palette.json`.
+# Notes
 
-## Step 1 - creation of the color map
+- This script is fairly simple (and stupid), it just converts every color to its closest equivalent in the specified color palette. Make sure to have enough samples of color in the palette.
+- You might want to edit back manually the `rgba` values in the `style.css`, since the transparency value is lost after executing this script.
+- This script groups close colors to avoid redundancy. You can adjust it in the script (`COLOR_DISTANCE_TRESHOLD` and `GROUP_CLOSE_COLORS`).
 
-Run `python3 converter.py`, input `1`, then follow the prompt. This will create a `colors.json` file in this folder containing the colors of the specified LMMS theme that needs to be converted. Change the right part of each color to the desired theme before proceeding to step 2.
+# How it works
 
-_Note : By default, this script groups close colors. You can disable this feature in the script by setting `GROUP_CLOSE_COLORS` to `False`, or adjust the `COLOR_DISTANCE_TRESHOLD`._
+Basically it consists of 3 steps :
 
-## Step 2 - conversion of the `style.css`
-
-Once step 1 and `colors.json` are completed, you can run `python3 converter.py`, then input `2` and follow the prompt. This will copy the specified theme to the destination and replace the colors in `style.css` in the destination by the colors specified in `colors.json`.
-
-## Step 3 (optional) - conversion of images
-
-Additionally, to make the theme even more fitting, you can use palettum to convert every image in the specified folder to fit the desired theme. To do this, you need to :
-
-1. Grab a theme as a json file and put it here with the name `lmms-theme.json` (you can easily create or pick an existing one in the [palettum website](https://palettum.com/))
-2. Run `python3 converter.py`, input `3` then follow the prompt. This will convert every image in the specified folder
+1. Finding each color of the source `style.css` and creating a mapping to the corresponding color of the specified palette.
+2. Copying the specified source to the destination, then replacing every color of the `style.css` in the destination with the mapping created at step 1.
+3. Replacing every image in the destination folder using palettum.

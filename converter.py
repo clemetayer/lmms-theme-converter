@@ -8,7 +8,6 @@ from colour import Color
 
 STYLES_CSS = "style.css"
 IMAGE_EXTENSION = (".jpg", ".jpeg", ".png")
-COLORS_JSON = "colors.json"
 
 PALLETTUM_LMMS_THEME = "lmms-palette"
 
@@ -146,11 +145,8 @@ def find_closest_color_in_map(colormap, color: Color) -> str:
             return colormap[ori_color]
 
 
-def replace_style():
-    print("replacing style.css")
-    colormap = {}
-    with open(COLORS_JSON, "r") as file:
-        colormap = json.load(file)
+def replace_style(colormap):
+    print(colormap)
     textfile = open(f"{destination_theme_folder}/{STYLES_CSS}", "r")
     filetext = textfile.read()
     textfile.close()
@@ -194,57 +190,38 @@ def convert_images():
                 )
 
 
-def step_1_style_colors_listing():
-    global source_theme_folder
-    source_theme_folder = input("Enter the source theme folder : ")
+def step_style_colors_listing():
     palette = palettum_to_colors()
     style_colors = get_style_css_colors()
     style_colors.sort()
     style_colors_dict = {}
     for color in style_colors:
         style_colors_dict[color] = find_closest_color_in_palette(Color(color), palette).hex_l.upper()
-    with open("colors.json", "w") as file:
-        json.dump(style_colors_dict, file, indent=2)
-    print("colors.json file created. Complete it then proceed to step 2.")
+    return style_colors_dict
 
 
-def step_2_replace_style():
-    global source_theme_folder
-    global destination_theme_folder
-    source_theme_folder = input("Enter the source theme folder : ")
-    destination_theme_folder = input("Enter the destination theme folder : ")
+def step_replace_style(colormap):
     copy_theme()
-    replace_style()
+    replace_style(colormap)
     print(f"theme converted created at {destination_theme_folder}")
 
 
-def step_3_replace_images():
-    global destination_theme_folder
-    global palettum_executable_path
-    destination_theme_folder = input("Enter the destination theme folder : ")
-    palettum_executable_path = input("Enter the palettum executable : ")
+def step_replace_images():
     save_palettum_palette()
     convert_images()
     print(f"images converted to palette at {destination_theme_folder}")
 
 
 def main():
-    print("What do you want to do ?")
-    while True:
-        choice = input(
-            "1. List all colors from a style.css theme (first step)\n2. Convert style.css in a new theme folder using the colors.json map (second step)\n3. Convert all images in a theme folder using palettum (third step, optional)\n[enter 1, 2 or 3]\n"
-        )
-        if choice == "1":
-            step_1_style_colors_listing()
-            break
-        elif choice == "2":
-            step_2_replace_style()
-            break
-        elif choice == "3":
-            step_3_replace_images()
-            break
-        else:
-            print("Incorrect input, please enter 1, 2 or 3")
+    global source_theme_folder
+    global destination_theme_folder
+    global palettum_executable_path
+    source_theme_folder = input("Enter the source theme folder : ")
+    destination_theme_folder = input("Enter the destination theme folder : ")
+    palettum_executable_path = input("Enter the palettum executable : ")
+    colormap = step_style_colors_listing()
+    step_replace_style(colormap)
+    step_replace_images()
 
 
 if __name__ == "__main__":
