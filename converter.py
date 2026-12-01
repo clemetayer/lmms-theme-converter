@@ -14,7 +14,7 @@ PALLETTUM_LMMS_THEME = "lmms-palette"
 COLOR_DISTANCE_TRESHOLD = 0.15  # max is sqrt(3), so ~ 1.73
 GROUP_CLOSE_COLORS = True
 
-HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{6}"
+HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{3,6}"
 RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
 RGB_COLOR_PATTERN = r"rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)"
 
