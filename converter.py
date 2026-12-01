@@ -15,8 +15,7 @@ COLOR_DISTANCE_TRESHOLD = 0.15  # max is sqrt(3), so ~ 1.73
 GROUP_CLOSE_COLORS = True
 
 HEX_COLOR_PATTERN = r"#[A-Fa-f0-9]{3,6}"
-RGBA_COLOR_PATTERN = r"rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\.\d+)?\s*\)"
-RGB_COLOR_PATTERN = r"rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)"
+RGBA_COLOR_PATTERN = r"rgba?\(\s*\d+\s*(?:,\s*\d+\s*){2,3}\)"
 
 
 palettum_executable_path = ""
@@ -27,27 +26,10 @@ destination_theme_folder = ""
 def hex_to_color(hex_code: str) -> Color:
     return Color(hex_code)
 
-
-def rgb_to_color(rgb_value: str) -> Color:
-    rgb_values = (
-        rgb_value.replace(" ", "")
-        .replace("rgb(", "")
-        .replace(")", "")
-        .replace("'", "")
-        .split(",")
-    )
-    return Color(
-        rgb=(
-            float(rgb_values[0]) / 255,
-            float(rgb_values[1]) / 255,
-            float(rgb_values[2]) / 255,
-        )
-    )
-
-
 def rgba_to_color(rgba_value: str) -> Color:
     rgba_values = (
         rgba_value.replace(" ", "")
+        .replace("rgb(", "")
         .replace("rgba(", "")
         .replace(")", "")
         .replace("'", "")
@@ -122,13 +104,10 @@ def get_style_css_colors():
     textfile.close()
     hex_matches = remove_duplicates(re.findall(HEX_COLOR_PATTERN, filetext))
     rgba_matches = remove_duplicates(re.findall(RGBA_COLOR_PATTERN, filetext))
-    rgb_matches = remove_duplicates(re.findall(RGB_COLOR_PATTERN, filetext))
     hex_converted = list(map(hex_to_color, hex_matches))
     rgba_converted = list(map(rgba_to_color, rgba_matches))
-    rgb_converted = list(map(rgb_to_color, rgb_matches))
     total_colors = hex_converted
     total_colors.extend(rgba_converted)
-    total_colors.extend(rgb_converted)
     total_colors = remove_duplicates(
         [f"{color.hex_l.upper()}" for color in total_colors]
     )
@@ -152,7 +131,6 @@ def replace_style(colormap):
     textfile.close()
     hex_matches = remove_duplicates(re.findall(HEX_COLOR_PATTERN, filetext))
     rgba_matches = remove_duplicates(re.findall(RGBA_COLOR_PATTERN, filetext))
-    rgb_matches = remove_duplicates(re.findall(RGB_COLOR_PATTERN, filetext))
     for hex_match in hex_matches:
         filetext = filetext.replace(
             hex_match, find_closest_color_in_map(colormap, hex_to_color(hex_match))
@@ -160,10 +138,6 @@ def replace_style(colormap):
     for rgba_match in rgba_matches:
         filetext = filetext.replace(
             rgba_match, find_closest_color_in_map(colormap, rgba_to_color(rgba_match))
-        )
-    for rgb_match in rgb_matches:
-        filetext = filetext.replace(
-            rgb_match, find_closest_color_in_map(colormap, rgb_to_color(rgb_match))
         )
     with open(f"{destination_theme_folder}/{STYLES_CSS}", "w") as w_textfile:
         w_textfile.write(filetext)
